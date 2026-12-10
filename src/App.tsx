@@ -15,6 +15,8 @@ import {
 import { SellerPage } from '@/pages/SellerPage';
 import { RouterProvider, parseProductPath, useRouter } from '@/router';
 import { StoreProvider } from '@/store/StoreContext';
+import { LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage, EmailVerificationPage } from '@/pages/AuthPages';
+import { OrdersPage, OrderDetailPage, CourierPage } from '@/pages/OrdersPages';
 
 function Routes() {
   const { path } = useRouter();
@@ -29,6 +31,13 @@ function Routes() {
   if (base === '/conta/favoritos') return <AccountWishlistPage />;
   if (base === '/conta/definicoes') return <AccountSettingsPage />;
   if (base === '/vendedor') return <SellerPage />;
+  if (base === '/login') return <LoginPage />;
+  if (base === '/registo') return <RegisterPage />;
+  if (base === '/recuperar-password') return <ForgotPasswordPage />;
+  if (base === '/redefinir-password') return <ResetPasswordPage />;
+  if (base === '/verificar-email') return <EmailVerificationPage />;
+  if (base === '/encomendas') return <OrdersPage />;
+  if (base === '/entregador') return <CourierPage />;
 
   const productId = parseProductPath(base);
   if (productId) return <ProductPage productId={productId} />;

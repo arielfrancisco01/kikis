@@ -1,164 +1,60 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { CartItem, Order, Product } from '@/types';
-import { demoOrders, products as allProducts } from '@/data/catalog';
+import type { CartItem, Order } from '@/types';
+import { useAuth } from '@/lib/auth';
+import { ApiError } from '@/lib/api';
+import { cartToLines, deleteCart, deleteFavorite, fetchCart, fetchFavorites, mergeCart, mergeFavorites, putCartItem, putFavorite, MAX_PER_LINE } from '@/lib/shop-api';
+import { fetchOrders } from '@/lib/orders-api';
+import { products as demoProducts } from '@/data/catalog';
 
-function load<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-export interface Toast {
-  id: number;
-  message: string;
-  tone: 'success' | 'info' | 'error';
-}
-
+export interface Toast { id: number; message: string; tone: 'success' | 'info' | 'error'; }
 interface StoreContextValue {
-  cart: CartItem[];
-  wishlist: string[];
-  orders: Order[];
-  toasts: Toast[];
+  cart: CartItem[]; wishlist: string[]; orders: Order[]; toasts: Toast[]; ready: boolean;
   addToCart: (productId: string, quantity?: number, variant?: string) => void;
   removeFromCart: (productId: string, variant?: string) => void;
   updateQuantity: (productId: string, quantity: number, variant?: string) => void;
-  clearCart: () => void;
-  cartCount: number;
-  cartSubtotal: number;
-  toggleWishlist: (productId: string) => void;
-  isWishlisted: (productId: string) => boolean;
-  placeOrder: () => Order | null;
-  notify: (message: string, tone?: Toast['tone']) => void;
-  dismissToast: (id: number) => void;
+  clearCart: () => void; cartCount: number; cartSubtotal: number;
+  toggleWishlist: (productId: string) => void; isWishlisted: (productId: string) => boolean;
+  placeOrder: () => Order | null; notify: (message: string, tone?: Toast['tone']) => void; dismissToast: (id: number) => void;
 }
-
 const StoreContext = createContext<StoreContextValue | null>(null);
-
-let toastSeq = 0;
-
+function read<T>(key: string, fallback: T): T { try { const value = localStorage.getItem(key); return value ? JSON.parse(value) as T : fallback; } catch { return fallback; } }
+let toastId = 0;
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [cart, setCart] = useState<CartItem[]>(() => load('shego:cart', []));
-  const [wishlist, setWishlist] = useState<string[]>(() => load('shego:wishlist', []));
-  const [orders, setOrders] = useState<Order[]>(() => load('shego:orders', demoOrders));
+  const { status } = useAuth();
+  const [cart, setCart] = useState<CartItem[]>(() => read('kikis:cart', []));
+  const [wishlist, setWishlist] = useState<string[]>(() => read('kikis:wishlist', []));
+  const [orders, setOrders] = useState<Order[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [ready, setReady] = useState(false);
+  const synced = useRef(false);
+  const notify = useCallback((message: string, tone: Toast['tone'] = 'success') => { const id = ++toastId; setToasts((items) => [...items, { id, message, tone }]); window.setTimeout(() => setToasts((items) => items.filter((item) => item.id !== id)), 3200); }, []);
 
-  useEffect(() => localStorage.setItem('shego:cart', JSON.stringify(cart)), [cart]);
-  useEffect(() => localStorage.setItem('shego:wishlist', JSON.stringify(wishlist)), [wishlist]);
-  useEffect(() => localStorage.setItem('shego:orders', JSON.stringify(orders)), [orders]);
-
-  const notify = useCallback((message: string, tone: Toast['tone'] = 'success') => {
-    const id = ++toastSeq;
-    setToasts((prev) => [...prev, { id, message, tone }]);
-    window.setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3200);
-  }, []);
-
-  const addToCart = useCallback(
-    (productId: string, quantity = 1, variant?: string) => {
-      setCart((prev) => {
-        const idx = prev.findIndex((i) => i.productId === productId && i.variant === variant);
-        if (idx >= 0) {
-          const next = [...prev];
-          next[idx] = { ...next[idx], quantity: next[idx].quantity + quantity };
-          return next;
-        }
-        return [...prev, { productId, quantity, variant }];
-      });
-      notify('Produto adicionado ao carrinho');
-    },
-    [notify],
-  );
-
-  const removeFromCart = useCallback((productId: string, variant?: string) => {
-    setCart((prev) => prev.filter((i) => !(i.productId === productId && i.variant === variant)));
-  }, []);
-
-  const updateQuantity = useCallback((productId: string, quantity: number, variant?: string) => {
-    setCart((prev) =>
-      quantity <= 0
-        ? prev.filter((i) => !(i.productId === productId && i.variant === variant))
-        : prev.map((i) =>
-            i.productId === productId && i.variant === variant ? { ...i, quantity } : i,
-          ),
-    );
-  }, []);
-
-  const clearCart = useCallback(() => setCart([]), []);
-
-  const toggleWishlist = useCallback(
-    (productId: string) => {
-      setWishlist((prev) => {
-        const exists = prev.includes(productId);
-        notify(exists ? 'Removido dos favoritos' : 'Adicionado aos favoritos', 'info');
-        return exists ? prev.filter((id) => id !== productId) : [...prev, productId];
-      });
-    },
-    [notify],
-  );
-
-  const isWishlisted = useCallback((productId: string) => wishlist.includes(productId), [wishlist]);
-
-  const cartSubtotal = useMemo(
-    () =>
-      cart.reduce((sum, item) => {
-        const p = allProducts.find((pr: Product) => pr.id === item.productId);
-        return p ? sum + p.price * item.quantity : sum;
-      }, 0),
-    [cart],
-  );
-
-  const cartCount = useMemo(() => cart.reduce((n, i) => n + i.quantity, 0), [cart]);
-
-  const placeOrder = useCallback((): Order | null => {
-    if (cart.length === 0) return null;
-    const items = cart.map((i) => {
-      const p = allProducts.find((pr) => pr.id === i.productId)!;
-      return { productId: i.productId, quantity: i.quantity, price: p.price };
+  useEffect(() => {
+    if (status === 'loading' || synced.current) return;
+    synced.current = true;
+    const localCart = read<CartItem[]>('kikis:cart', []); const localWishlist = read<string[]>('kikis:wishlist', []);
+    if (status === 'guest') { setCart(localCart); setWishlist(localWishlist); setReady(true); return; }
+    setReady(false);
+    void Promise.allSettled([localCart.length ? mergeCart(localCart) : fetchCart(), localWishlist.length ? mergeFavorites(localWishlist) : fetchFavorites(), fetchOrders()]).then(([cartResult, wishlistResult, orderResult]) => {
+      if (cartResult.status === 'fulfilled') { setCart('items' in cartResult.value ? cartToLines(cartResult.value) : cartResult.value); localStorage.removeItem('kikis:cart'); } else setCart(localCart);
+      if (wishlistResult.status === 'fulfilled') { setWishlist(wishlistResult.value); localStorage.removeItem('kikis:wishlist'); } else setWishlist(localWishlist);
+      if (orderResult.status === 'fulfilled') setOrders(orderResult.value.data);
+      setReady(true);
     });
-    const order: Order = {
-      id: `SG-2026-${Math.floor(1100 + Math.random() * 8900)}`,
-      date: new Date().toISOString().slice(0, 10),
-      status: 'Em processamento',
-      items,
-      total: cartSubtotal + (cartSubtotal >= 35 ? 0 : 3.5),
-    };
-    setOrders((prev) => [order, ...prev]);
-    setCart([]);
-    return order;
-  }, [cart, cartSubtotal]);
+  }, [status]);
+  useEffect(() => { if (ready && status === 'guest') { localStorage.setItem('kikis:cart', JSON.stringify(cart)); localStorage.setItem('kikis:wishlist', JSON.stringify(wishlist)); } }, [cart, wishlist, ready, status]);
 
-  const dismissToast = useCallback((id: number) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
-
-  const value: StoreContextValue = {
-    cart,
-    wishlist,
-    orders,
-    toasts,
-    addToCart,
-    removeFromCart,
-    updateQuantity,
-    clearCart,
-    cartCount,
-    cartSubtotal,
-    toggleWishlist,
-    isWishlisted,
-    placeOrder,
-    notify,
-    dismissToast,
-  };
-
-  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+  const addToCart = useCallback((productId: string, quantity = 1, variant?: string) => { setCart((items) => { const index = items.findIndex((item) => item.productId === productId && item.variant === variant); if (index < 0) return [...items, { productId, quantity: Math.min(MAX_PER_LINE, quantity), variant }]; const next = [...items]; next[index] = { ...next[index], quantity: Math.min(MAX_PER_LINE, next[index].quantity + quantity) }; return next; }); if (status === 'authenticated') void putCartItem(productId, quantity).catch(() => notify('Não foi possível atualizar a sacola na conta.', 'error')); notify('Produto adicionado à sacola'); }, [notify, status]);
+  const updateQuantity = useCallback((productId: string, quantity: number, variant?: string) => { const next = Math.max(0, Math.min(MAX_PER_LINE, quantity)); setCart((items) => next === 0 ? items.filter((item) => !(item.productId === productId && item.variant === variant)) : items.map((item) => item.productId === productId && item.variant === variant ? { ...item, quantity: next } : item)); if (status === 'authenticated') void putCartItem(productId, next).catch(() => notify('Não foi possível atualizar a sacola.', 'error')); }, [notify, status]);
+  const removeFromCart = useCallback((productId: string, variant?: string) => updateQuantity(productId, 0, variant), [updateQuantity]);
+  const clearCart = useCallback(() => { setCart([]); if (status === 'authenticated') void deleteCart(); }, [status]);
+  const toggleWishlist = useCallback((productId: string) => { const exists = wishlist.includes(productId); setWishlist((items) => exists ? items.filter((id) => id !== productId) : [productId, ...items]); if (status === 'authenticated') void (exists ? deleteFavorite(productId) : putFavorite(productId)).catch(() => notify('Não foi possível atualizar os favoritos.', 'error')); notify(exists ? 'Removido dos favoritos' : 'Adicionado aos favoritos', 'info'); }, [notify, status, wishlist]);
+  const isWishlisted = useCallback((id: string) => wishlist.includes(id), [wishlist]);
+  const cartCount = useMemo(() => cart.reduce((total, item) => total + item.quantity, 0), [cart]);
+  const cartSubtotal = useMemo(() => cart.reduce((total, item) => total + (demoProducts.find((product) => product.id === item.productId)?.price ?? 0) * item.quantity, 0), [cart]);
+  const placeOrder = useCallback(() => null, []);
+  const dismissToast = useCallback((id: number) => setToasts((items) => items.filter((item) => item.id !== id)), []);
+  return <StoreContext.Provider value={{ cart, wishlist, orders, toasts, ready, addToCart, removeFromCart, updateQuantity, clearCart, cartCount, cartSubtotal, toggleWishlist, isWishlisted, placeOrder, notify, dismissToast }}>{children}</StoreContext.Provider>;
 }
-
-export function useStore(): StoreContextValue {
-  const ctx = useContext(StoreContext);
-  if (!ctx) throw new Error('useStore must be used within StoreProvider');
-  return ctx;
-}
+export function useStore(): StoreContextValue { const value = useContext(StoreContext); if (!value) throw new Error('useStore deve ser usado dentro de StoreProvider'); return value; }

@@ -3,7 +3,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, Sparkles, Timer } from 'lucide-r
 import { categories, products, sellers } from '@/data/catalog';
 import { ProductCard } from '@/components/ProductCard';
 import { useRouter } from '@/router';
-import { cn } from '@/lib/format';
+import { cn, formatPrice } from '@/lib/format';
 
 const banners = [
   {
