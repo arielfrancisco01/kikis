@@ -4,13 +4,13 @@ import { useRouter } from '@/router';
 
 const benefits = [
   { icon: Truck, title: 'Entrega rápida', text: 'Em 24-72 horas em todo o país' },
-  { icon: ShieldCheck, title: 'Compra protegida', text: 'Pagamento seguro e garantia Shego' },
+  { icon: ShieldCheck, title: 'Compra protegida', text: 'Pagamento seguro e garantia Kikis' },
   { icon: RotateCcw, title: 'Devolução fácil', text: '14 dias para devolver sem custos' },
   { icon: Headphones, title: 'Apoio 24/7', text: 'Equipa de apoio sempre disponível' },
 ];
 
 const footerNav: Record<string, string[]> = {
-  'Sobre o Shego': ['Quem somos', 'Trabalha connosco', 'Imprensa', 'Sustentabilidade'],
+  'Sobre o Kikis': ['Quem somos', 'Trabalha connosco', 'Imprensa', 'Sustentabilidade'],
   'Ajuda': ['Centro de ajuda', 'Estado da encomenda', 'Devoluções e reembolsos', 'Contacta-nos'],
 };
 
@@ -37,14 +37,7 @@ export function Footer() {
       <div className="border-t border-neutral-100">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-lg font-extrabold text-white">
-                S
-              </span>
-              <span className="text-xl font-extrabold tracking-tight">
-                shego<span className="text-primary-600">.</span>
-              </span>
-            </div>
+            <img src="/kikis-logo.svg" alt="Kikis" className="h-10 w-32 object-contain object-left" />
             <p className="mt-3 text-sm leading-relaxed text-neutral-500">
               O marketplace onde vendedores e compradores se encontram. Explora, compara e compra com confiança.
             </p>
@@ -88,7 +81,7 @@ export function Footer() {
 
       <div className="border-t border-neutral-100">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-neutral-400 sm:flex-row">
-          <p>© 2026 Shego Marketplace. Demonstração — os pagamentos não são reais.</p>
+          <p>© 2026 Kikis Marketplace. Demonstração — os pagamentos não são reais.</p>
           <div className="flex gap-4">
             <span className="cursor-pointer hover:text-neutral-600">Termos</span>
             <span className="cursor-pointer hover:text-neutral-600">Privacidade</span>

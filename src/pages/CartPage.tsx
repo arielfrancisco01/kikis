@@ -123,7 +123,7 @@ export function CartPage() {
             Finalizar compra
           </button>
           <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-neutral-400">
-            <ShieldCheck className="h-3.5 w-3.5" /> Compra protegida Shego
+            <ShieldCheck className="h-3.5 w-3.5" /> Compra protegida Kikis
           </p>
         </aside>
       </div>

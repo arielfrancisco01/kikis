@@ -18,7 +18,7 @@ const banners = [
   {
     kicker: 'Novas tendências',
     title: 'Moda que acompanha o teu ritmo',
-    text: 'Peças selecionadas a partir de 24,90 EUR.',
+    text: 'Peças selecionadas a partir de 24.900 Kz.',
     cta: 'Explorar moda',
     href: '/produtos?cat=moda',
     image:
@@ -129,11 +129,11 @@ function FlashDeal() {
           <p className="mt-1 text-xs text-neutral-500">{seller?.name}</p>
           <div className="mt-2 flex flex-wrap items-baseline gap-2">
             <span className="text-2xl font-extrabold text-error-600">
-              {deal.price.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
+              {formatPrice(deal.price * 100)}
             </span>
             {deal.oldPrice && (
               <span className="text-sm text-neutral-400 line-through">
-                {deal.oldPrice.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
+                {formatPrice(deal.oldPrice * 100)}
               </span>
             )}
           </div>
@@ -223,7 +223,7 @@ export function HomePage() {
 
       <Section
         title="Mais vendidos"
-        subtitle="Os favoritos dos compradores Shego"
+        subtitle="Os favoritos dos compradores Kikis"
         action={{ label: 'Ver tudo', onClick: () => navigate('/produtos?sort=popular') }}
       >
         <div className={grid}>
@@ -249,7 +249,7 @@ export function HomePage() {
         <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
           <div className="max-w-xl">
             <span className="flex w-fit items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">
-              <Sparkles className="h-3.5 w-3.5" /> Vende no Shego
+              <Sparkles className="h-3.5 w-3.5" /> Vende no Kikis
             </span>
             <h2 className="mt-3 text-2xl font-extrabold sm:text-3xl">
               Milhões de compradores à espera dos teus produtos

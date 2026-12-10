@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
 import {
   ChevronDown,
   Heart,
@@ -108,13 +109,8 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-neutral-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-6">
-        <button onClick={() => navigate('/')} className="flex items-center gap-2" aria-label="Shego — Início">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-lg font-extrabold text-white">
-            S
-          </span>
-          <span className="text-xl font-extrabold tracking-tight text-neutral-900">
-            shego<span className="text-primary-600">.</span>
-          </span>
+        <button onClick={() => navigate('/')} className="flex items-center gap-2" aria-label="Kikis — Início">
+          <img src="/kikis-logo.svg" alt="Kikis" className="h-9 w-28 object-contain object-left" />
         </button>
 
         <div className="hidden flex-1 justify-center md:flex">
@@ -224,7 +220,7 @@ export function Header() {
 
       <div className="flex items-center gap-1.5 border-t border-neutral-100 px-4 py-1.5 text-xs text-neutral-500">
         <MapPin className="h-3.5 w-3.5" />
-        Entregar em <span className="font-semibold text-neutral-700">Portugal</span>
+        Entregar em <span className="font-semibold text-neutral-700">Angola</span>
       </div>
     </header>
   );

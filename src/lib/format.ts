@@ -1,5 +1,5 @@
 export function formatPrice(value: number): string {
-  return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(value);
+  return `${new Intl.NumberFormat('pt-AO', { maximumFractionDigits: 0 }).format(Math.round(value))} Kz`;
 }
 
 export function formatCompact(value: number): string {
